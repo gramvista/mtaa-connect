@@ -59,16 +59,46 @@ export function sonicPesaProvider(options: { env?: Record<string, unknown>; fetc
   const store = options.store ?? defaultStore();
 
   async function api(path: string, payload: object) {
-    const res = await fetcher(`${config.SONICPESA_API_BASE_URL}${path}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': config.SONICPESA_API_KEY, 'x-api-secret': config.SONICPESA_API_SECRET },
-      body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(25_000),
-    });
+    let res: Response;
+    try {
+      res = await fetcher(`${config.SONICPESA_API_BASE_URL}${path}`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': config.SONICPESA_API_KEY, 'x-api-secret': config.SONICPESA_API_SECRET },
+        body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(25_000),
+      });
+    } catch (error) {
+      console.error('SonicPesa API transport failed', {
+        path,
+        error: error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'network',
+      });
+      throw new Error('SonicPesa request failed');
+    }
+    if (!res.ok) {
+      console.error('SonicPesa API rejected request', { path, status: res.status });
+      throw new Error('SonicPesa request failed');
+    }
     const raw = await res.text();
-    if (raw.length > 65_536) throw new Error('SonicPesa response too large');
+    if (raw.length > 65_536) {
+      console.error('SonicPesa API response too large', { path });
+      throw new Error('SonicPesa response too large');
+    }
     let parsed: unknown;
-    try { parsed = JSON.parse(raw); } catch { throw new Error('Invalid SonicPesa response'); }
-    if (!res.ok) throw new Error('SonicPesa request failed');
-    return response.parse(parsed).data;
+    try { parsed = JSON.parse(raw); } catch {
+      console.error('SonicPesa API returned invalid JSON', { path });
+      throw new Error('Invalid SonicPesa response');
+    }
+    const result = response.safeParse(parsed);
+    if (!result.success) {
+      const bodyStatus = typeof parsed === 'object' && parsed !== null && 'status' in parsed && typeof parsed.status === 'string'
+        ? parsed.status.slice(0, 30)
+        : 'missing';
+      console.error('SonicPesa API response shape rejected', {
+        path,
+        status: bodyStatus,
+        fields: [...new Set(result.error.issues.map(issue => issue.path.join('.')))],
+      });
+      throw new Error('Invalid SonicPesa response');
+    }
+    return result.data.data;
   }
 
   async function verified(paymentId: string, orderId: string, expectedAmount: number): Promise<VerifiedPayment | null> {
@@ -99,17 +129,12 @@ export function sonicPesaProvider(options: { env?: Record<string, unknown>; fetc
         localReference = await store.prepare(request.id);
       }
       const phone = request.phone.replace(/^\+/, '');
-      const created = await (async () => {
-        const res = await fetcher(`${config.SONICPESA_API_BASE_URL}/payment/create_order`, {
-          method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': config.SONICPESA_API_KEY, 'x-api-secret': config.SONICPESA_API_SECRET },
-          body: JSON.stringify({ buyer_name: request.name || 'Mtaa Connect member', buyer_phone: phone, amount: request.amount, currency: request.currency }),
-          cache: 'no-store', signal: AbortSignal.timeout(25_000),
-        });
-        const raw = await res.text(); if (raw.length > 65_536) throw new Error('SonicPesa response too large');
-        let parsed: unknown; try { parsed = JSON.parse(raw); } catch { throw new Error('Invalid SonicPesa response'); }
-        if (!res.ok) throw new Error('SonicPesa order creation failed');
-        return response.parse(parsed).data;
-      })();
+      const created = await api('/payment/create_order', {
+        buyer_name: request.name || 'Mtaa Connect member',
+        buyer_phone: phone,
+        amount: request.amount,
+        currency: request.currency,
+      });
       if (created.amount !== request.amount || created.currency !== request.currency) throw new Error('SonicPesa order amount mismatch');
       const orderId = created.order_id;
       await store.map(request.id, localReference, orderId);
