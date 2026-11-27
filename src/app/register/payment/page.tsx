@@ -16,7 +16,7 @@ export default async function RegistrationPayment(){
   <Link href="/" className="font-bold text-primary">Mtaa Connect</Link><h1 className="text-2xl font-bold">{t.payment}</h1>
   {!receipt?<p role="alert">{error?t.unavailable:t.expiredSession}</p>:<>
    <h2 className="font-semibold">{t.saved}</h2><p>{t.savedMtaa}: <strong>{receipt.mtaa}</strong></p><p className="text-sm text-muted-foreground">{t.noLogin}</p>
-   <div className="rounded-xl border bg-card p-5 space-y-3"><p className="text-xl font-bold">{t.fee}</p><p>{receipt.payment_status==='successful'?t.paid:t.awaitingPayment}</p>
+   <div className="rounded-xl border bg-card p-5 space-y-3"><p className="text-xl font-bold">TSh {receipt.amount.toLocaleString()} / {receipt.months} {t.months}</p><p>{receipt.payment_status==='successful'?t.paid:t.awaitingPayment}</p>
     <p>{receipt.registration_status==='approved'?t.approved:receipt.registration_status==='rejected'?t.rejected:t.approval}</p>
     {receipt.expires_at&&<p>{t.expires}: {new Intl.DateTimeFormat('sw-TZ',{dateStyle:'long',timeZone:'Africa/Dar_es_Salaam'}).format(new Date(receipt.expires_at))}</p>}
     {receipt.payment_status==='pending'&&(canPay?<ActionForm action={startPublicPayment} label={t.pay}>

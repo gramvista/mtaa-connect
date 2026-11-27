@@ -11,9 +11,10 @@ export type Resident = {
  subscription_status: string; expires_at: string | null;
  group_value_ids: string[]; group_names: string;
  occupation_codes: string[]; occupation_names: string; occupation_other: string;
+ registered_where?: 'self'|'agent'|'administrator'|'super_admin'; registered_by_name?: string;
 };
 export type Campaign = { id: string; mtaa_id: string; title: string; message: string; status: string; total_recipients: number; units_per_message: number; sent_count: number; delivered_count: number; failed_count: number; created_at: string };
 export type ActionState = { error?: string; success?: string; id?: string; url?: string };
-export type AgentCommission = { id:string;amount:300;currency:'TZS';status:'earned'|'paid'|'cancelled';earned_at:string;paid_at:string|null;resident_id:string;payment_id:string };
+export type AgentCommission = { id:string;amount:number;currency:'TZS';status:'earned'|'paid'|'cancelled';earned_at:string;paid_at:string|null;resident_id:string;payment_id:string };
 export type AgentAssignment = { id:string;agent_id:string;mtaa_id:string;status:'active'|'inactive';mitaa?:{name:string}|null };
 export type AgentTask = { id:string;title:string;description:string;agent_id:string;status:'pending'|'in_progress'|'completed'|'cancelled';priority:'low'|'normal'|'high';due_at:string|null;created_at:string;agent_task_mitaa?:{mtaa_id:string;mitaa?:{name:string}|null}[] };

@@ -10,7 +10,7 @@ const sw = {
   title: "Mtaa wako. Taarifa zako. Pamoja.",
   description: "Njia rahisi ya kupokea taarifa muhimu kutoka kwa uongozi wa mtaa wako kupitia SMS. Bila programu ya simu. Bila intaneti kupokea SMS.",
   status: "Usajili wa wakazi",
-  statusDetail: "Jisajili bila akaunti. Ada ni TSh 3,000 kwa miezi 6; usajili wako utaanza baada ya malipo na makazi yako kuthibitishwa.",
+  statusDetail: "Jisajili bila akaunti. Chagua ada ya TSh 500 kwa mwezi 1, TSh 1,000 kwa miezi 2, TSh 1,500 kwa miezi 3, TSh 3,000 kwa miezi 6 au TSh 6,000 kwa miezi 12. Huduma huanza baada ya malipo na makazi yako kuthibitishwa.",
   howTitle: "Mawasiliano rahisi kwa kila mkazi",
   howDescription: "Fuata hatua hizi kujiunga na kupokea taarifa muhimu za mtaa wako.",
   steps: [
@@ -41,7 +41,7 @@ const en: Dictionary = {
   title: "Your street. Your updates. Together.",
   description: "A simple way to receive important updates from your Mtaa leadership by SMS. No mobile app. No internet needed to receive messages.",
   status: "Resident registration",
-  statusDetail: "Register without an account. The fee is TSh 3,000 for six months; membership starts after payment and residence approval.",
+  statusDetail: "Register without an account. Choose TSh 500 for 1 month, TSh 1,000 for 2 months, TSh 1,500 for 3 months, TSh 3,000 for 6 months, or TSh 6,000 for 12 months. Membership starts after payment and residence approval.",
   howTitle: "Simple communication for every resident",
   howDescription: "When the service launches, these steps will connect you to your community updates.",
   steps: [

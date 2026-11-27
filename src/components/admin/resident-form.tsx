@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { residentSchema,type ResidentInput } from '@/features/residents/schema';
 import { saveResident } from '@/features/residents/actions';
+import type { ActionState } from '@/types/domain';
 import { LocationPicker,type LocationPath } from './location-picker';
 import { inputClass } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { OccupationFields } from '@/components/residents/occupation-fields';
 import { adminText as t } from '@/i18n/admin';
 import type { Location,Resident,GroupingField,GroupingValue,Occupation } from '@/types/domain';
 
-export function ResidentForm({initialPath,occupations,resident,superAdmin=false}:{initialPath:LocationPath;occupations:Occupation[];resident?:Resident;superAdmin?:boolean}) {
+export function ResidentForm({initialPath,occupations,resident,superAdmin=false,saveAction=(input)=>saveResident(input),returnPath='/admin/residents',allowLocationCreate=true}:{initialPath:LocationPath;occupations:Occupation[];resident?:Resident;superAdmin?:boolean;saveAction?:(input:unknown)=>Promise<ActionState>;returnPath?:string;allowLocationCreate?:boolean}) {
  const [path,setPath]=useState(initialPath),[categories,setCategories]=useState<Location[]>([]),[error,setError]=useState('');
  const [groupFields,setGroupFields]=useState<GroupingField[]>([]),[groupValues,setGroupValues]=useState<Record<string,GroupingValue[]>>({}),[selected,setSelected]=useState<Record<string,string>>({});
  const [creatingLocation,setCreatingLocation]=useState(false);
@@ -53,12 +54,12 @@ export function ResidentForm({initialPath,occupations,resident,superAdmin=false}
  const submit=form.handleSubmit(async values=>{
   if(creatingLocation)return;
   setError('');
-  try {const result=await saveResident(values);if(result.error)setError(result.error);else{router.push(resident?'/admin/residents':`/admin/residents/${result.id}`);router.refresh();}}
+  try {const result=await saveAction(values);if(result.error)setError(result.error);else{router.push(resident?returnPath:`${returnPath}/${result.id}`);router.refresh();}}
   catch{setError(t.failedSave);}
  });
  return <form onSubmit={submit} className="max-w-3xl space-y-6" noValidate>
   <fieldset disabled={form.formState.isSubmitting||creatingLocation} className="space-y-6">
-   <LocationPicker value={path} onChange={changePath} required baloziOptional allowCreate superAdmin={superAdmin} lockedMtaa={!superAdmin} onBusy={setCreatingLocation}/>
+   <LocationPicker value={path} onChange={changePath} required baloziOptional allowCreate={allowLocationCreate} superAdmin={superAdmin} lockedMtaa={!superAdmin} onBusy={setCreatingLocation}/>
    <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">{t.name}<input {...form.register('full_name')} className={inputClass} autoComplete="name" maxLength={120}/></label><label className="text-sm">{t.phone}<input {...form.register('phone_number')} className={inputClass} type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678"/></label></div>
    <fieldset><legend className="font-medium">{t.categories}</legend><p className="mt-1 text-sm text-muted-foreground">{t.categoryHelp}</p><div className="mt-3 flex flex-wrap gap-4">{categories.map(c=><label key={c.id} className="flex min-h-11 items-center gap-2 rounded-lg border px-3"><input type="checkbox" value={c.id} {...form.register('category_ids')}/>{c.name}</label>)}</div></fieldset>
    <OccupationFields occupations={occupations} selected={occupationCodes} other={occupationOther} onChange={codes=>form.setValue('occupation_codes',codes,{shouldDirty:true,shouldValidate:true})} onOtherChange={value=>form.setValue('occupation_other',value,{shouldDirty:true,shouldValidate:true})}/>

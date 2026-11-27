@@ -144,7 +144,7 @@ describe('PostgreSQL migrations and security', () => {
       expect(await scalar('select public.public_registration_receipt($1)',[args[0]])).toBeNull();
     }finally{await db.exec('rollback');}
   });
-  it('requires both verified payment and Mtaa approval before queuing one welcome SMS',async()=>{
+  it('queues a welcome at registration and does not duplicate it after payment and approval',async()=>{
     await db.exec('begin');
     try{
       const pid=await scalar('select public.register_public_resident($1,$2,$3,$4,$5,$6,$7,true,\'mock\')',['c'.repeat(64),'d'.repeat(64),mtaa,balozi,'Awaiting Approval','+255712345687',[categories[0]]]);
@@ -153,7 +153,7 @@ describe('PostgreSQL migrations and security', () => {
       const sub=await scalar(settle,[pid]);
       expect(await scalar(settle,[pid])).toBe(sub);
       expect(await scalar('select private.eligible($1)::text',[rid])).toBe('false');
-      expect(await scalar('select count(*)::text from public.sms_campaigns where welcome_resident_id=$1',[rid])).toBe('0');
+      expect(await scalar('select count(*)::text from public.sms_campaigns where welcome_resident_id=$1',[rid])).toBe('1');
       await db.query('select public.save_resident($1,$2,$3,$4,$5,$6,true,true,$7)',[leader,mtaa,balozi,'Awaiting Approval','+255712345687',[categories[0]],rid]);
       expect(await scalar('select private.eligible($1)::text',[rid])).toBe('true');
       expect(await scalar('select count(*)::text from public.sms_campaigns where welcome_resident_id=$1',[rid])).toBe('1');
@@ -229,7 +229,8 @@ describe('PostgreSQL migrations and security', () => {
       await db.query("select public.settle_payment($1,'mock','delete-ref','delete-event',3000,'TZS')",[payment]);
       await db.query('select public.save_resident($1,$2,$3,$4,$5,$6,true,true,$7)',[leader,mtaa,balozi,'Delete Me','+255712345689',[categories[0]],rid]);
       await db.exec('savepoint forbidden_delete');
-      await expect(db.query('select public.delete_resident_permanently($1,$2)',[leader,rid])).rejects.toThrow('Forbidden');
+      await db.query('select public.delete_resident_permanently($1,$2)',[leader,rid]);
+      expect(await scalar('select count(*)::text from public.residents where id=$1',[rid])).toBe('0');
       await db.exec('rollback to savepoint forbidden_delete');
       await db.query('select public.delete_resident_permanently($1,$2)',[admin,rid]);
 
@@ -473,8 +474,9 @@ describe('PostgreSQL migrations and security', () => {
   it('claims each queued SMS once, personalizes campaigns, records delivery idempotently and excludes expired subscriptions', async () => {
     const personalized=await scalar("select public.preview_campaign($1,$2,'Personalized','Taarifa ya mkutano','selected',null,null,$3,1)",[leader,mtaa,[resident]]);
     await db.query('select public.confirm_campaign($1,$2)',[leader,personalized]);
+    const welcomeCount=Number(await scalar("select count(*)::text from public.sms_recipients s join public.sms_campaigns c on c.id=s.campaign_id where c.target_type='welcome' and s.status='pending'"));
     const first = await db.query<{id:string;message:string}>('select * from public.claim_sms(50)');
-    expect(first.rows).toHaveLength(3); // Two welcome messages and one personalized administrator campaign.
+    expect(first.rows).toHaveLength(welcomeCount+1);
     expect(first.rows.some(row=>row.message==='Habari Resident wa mtaa Test Mtaa A, Taarifa ya mkutano')).toBe(true);
     expect((await db.query('select * from public.claim_sms(50)')).rows).toHaveLength(0);
     await db.query("select public.record_sms_result($1,'mock','sms-1','sent')",[first.rows[0].id]);

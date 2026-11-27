@@ -24,7 +24,7 @@ export async function clearRegistrationToken(){
  const jar=await cookies();
  jar.delete(cookieName);
 }
-export type Receipt={payment_id:string;resident_id:string;phone:string;provider:string;idempotency_key:string;payment_status:string;registration_status:string;mtaa:string;amount:3000;currency:'TZS';expires_at:string|null};
+export type Receipt={payment_id:string;resident_id:string;phone:string;provider:string;idempotency_key:string;payment_status:string;registration_status:string;mtaa:string;amount:number;months:number;currency:'TZS';expires_at:string|null};
 export async function registrationReceipt():Promise<Receipt|null>{
  const token=await registrationToken();
  if(!token)return null;

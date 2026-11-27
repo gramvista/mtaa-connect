@@ -19,7 +19,7 @@ export function RegistrationForm({regions,occupations}:{regions:Location[];occup
  const [path,setPath]=useState(emptyPath),[categories,setCategories]=useState<Location[]>([]);
  const [groupFields,setGroupFields]=useState<GroupingField[]>([]),[groupValues,setGroupValues]=useState<Record<string,GroupingValue[]>>({}),[selectedGroups,setSelectedGroups]=useState<Record<string,string>>({});
  const [error,setError]=useState(''),[categoryError,setCategoryError]=useState(false),[retry,setRetry]=useState(0);
- const form=useForm<RegistrationInput>({resolver:zodResolver(registrationSchema),defaultValues:{mtaa_id:'',balozi_area_id:'',full_name:'',phone_number:'',category_ids:[],group_values:[],occupation_codes:[],occupation_other:'',consent:false,website:''}});
+ const form=useForm<RegistrationInput>({resolver:zodResolver(registrationSchema),defaultValues:{mtaa_id:'',balozi_area_id:'',months:1,full_name:'',phone_number:'',category_ids:[],group_values:[],occupation_codes:[],occupation_other:'',consent:false,website:''}});
  const occupationCodes=useWatch({control:form.control,name:'occupation_codes'})||[],occupationOther=useWatch({control:form.control,name:'occupation_other'})||'';
  useEffect(()=>{
   if(!path.mtaa)return;
@@ -63,7 +63,7 @@ export function RegistrationForm({regions,occupations}:{regions:Location[];occup
     {groupFields.length>0&&<fieldset><legend className="text-sm font-medium">{a.residentGroups}</legend><p className="text-sm text-muted-foreground">{a.groupsHelp}</p><div className="mt-3 grid gap-4 sm:grid-cols-2">{groupFields.map(field=><label key={field.id} className="block text-sm">{field.name}<select className={inputClass} value={selectedGroups[field.id]||''} onChange={e=>{const next={...selectedGroups,[field.id]:e.target.value};setSelectedGroups(next);form.setValue('group_values',Object.values(next).filter(Boolean));}}><option value="">{a.select}</option>{(groupValues[field.id]||[]).map(value=><option key={value.id} value={value.id}>{value.name}</option>)}</select></label>)}</div></fieldset>}
     {categoryError&&<p role="alert" className="text-sm text-destructive">{t.unavailable} <Button type="button" variant="outline" size="sm" onClick={()=>setRetry(n=>n+1)}>{a.search}</Button></p>}
    </section>
-   <section className="rounded-xl bg-muted p-4 space-y-3"><h2 className="font-semibold">{t.fee}</h2><p className="text-sm">{t.feeHelp}</p><p className="text-sm">{t.purpose}</p><label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" {...form.register('consent')}/>{t.consent}</label></section>
+   <section className="rounded-xl bg-muted p-4 space-y-3"><h2 className="font-semibold">{t.fee}</h2><label className="block text-sm">{t.plan}<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" {...form.register('months',{valueAsNumber:true})}>{[[1,500],[2,1000],[3,1500],[6,3000],[12,6000]].map(([months,amount])=><option key={months} value={months}>{months} {t.months} — TSh {amount.toLocaleString()}</option>)}</select></label><p className="text-sm">{t.feeHelp}</p><p className="text-sm">{t.purpose}</p><label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" {...form.register('consent')}/>{t.consent}</label></section>
    <div hidden aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" {...form.register('website')}/></label></div>
   </fieldset>
   {Object.keys(form.formState.errors).length>0&&<p role="alert" className="text-sm text-destructive">{t.invalid}</p>}

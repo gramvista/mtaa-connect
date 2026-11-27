@@ -18,7 +18,7 @@ export function AgentRegistrationForm({mtaaId,mtaaName,keyValue,balozi,categorie
 }){
  const router=useRouter();
  const [error,setError]=useState(''),[chosen,setChosen]=useState<Record<string,string>>({});
- const form=useForm<AgentRegistrationInput>({resolver:zodResolver(agentRegistrationSchema),defaultValues:{mtaa_id:mtaaId,balozi_area_id:'',full_name:'',phone_number:'',payment_phone:'',category_ids:[],group_values:[],occupation_codes:[],occupation_other:'',consent:false,key:keyValue}});
+ const form=useForm<AgentRegistrationInput>({resolver:zodResolver(agentRegistrationSchema),defaultValues:{mtaa_id:mtaaId,balozi_area_id:'',months:1,full_name:'',phone_number:'',payment_phone:'',category_ids:[],group_values:[],occupation_codes:[],occupation_other:'',consent:false,key:keyValue}});
  const occupationCodes=useWatch({control:form.control,name:'occupation_codes'})||[],occupationOther=useWatch({control:form.control,name:'occupation_other'})||'';
  const submit=form.handleSubmit(async input=>{
   setError('');
@@ -34,6 +34,7 @@ export function AgentRegistrationForm({mtaaId,mtaaName,keyValue,balozi,categorie
    <div className="rounded-lg bg-muted p-4"><p className="text-sm text-muted-foreground">{t.mtaa}</p><p className="font-semibold">{mtaaName}</p></div>
    <label className="block text-sm">{t.baloziAreaName} ({t.optional})<select className={inputClass} {...form.register('balozi_area_id')}><option value="">{t.select}</option>{balozi.map(area=><option key={area.id} value={area.id}>{baloziOptionLabel(area)}</option>)}</select></label>
    <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">{t.name}<input className={inputClass} autoComplete="name" maxLength={120} {...form.register('full_name')}/></label><label className="text-sm">{t.phone}<input className={inputClass} type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" {...form.register('phone_number')}/></label></div>
+   <label className="block text-sm">{t.subscriptionTerm}<select className={inputClass} {...form.register('months',{valueAsNumber:true})}>{[[1,500],[2,1000],[3,1500],[6,3000],[12,6000]].map(([months,amount])=><option key={months} value={months}>{months} {t.months} — TSh {amount.toLocaleString()}</option>)}</select></label>
    <label className="block text-sm">{t.payerPhone}<input className={inputClass} type="tel" inputMode="tel" autoComplete="tel" placeholder="0689 123 456" {...form.register('payment_phone')}/><span className="mt-1 block text-xs text-muted-foreground">{t.payerPhoneHelp}</span></label>
    <fieldset><legend className="font-medium">{t.categories}</legend><p className="text-sm text-muted-foreground">{t.categoryHelp}</p><div className="mt-3 flex flex-wrap gap-3">{categories.map(category=><label key={category.id} className="flex min-h-11 items-center gap-2 rounded-lg border px-3"><input type="checkbox" value={category.id} {...form.register('category_ids')}/>{category.name}</label>)}</div></fieldset>
    <OccupationFields occupations={occupations} selected={occupationCodes} other={occupationOther} onChange={codes=>form.setValue('occupation_codes',codes,{shouldDirty:true,shouldValidate:true})} onOtherChange={value=>form.setValue('occupation_other',value,{shouldDirty:true,shouldValidate:true})}/>

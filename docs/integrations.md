@@ -2,7 +2,13 @@
 
 ## Current behavior
 
-`PAYMENT_PROVIDER=clickpesa` enables real ClickPesa USSD-PUSH collection. `PAYMENT_PROVIDER=pending` records requests without collecting funds. `SMS_PROVIDER=gramvista` enables the production Gramvista adapter; `disabled` leaves confirmed campaigns in the durable queue.
+`PAYMENT_PROVIDER=sonicpesa` enables SonicPesa mobile-money push collections. `PAYMENT_PROVIDER=pending` records requests without collecting funds. `SMS_PROVIDER=gramvista` enables the production Gramvista adapter; `disabled` leaves queued messages in the durable queue.
+
+## SonicPesa collection
+
+Set `PAYMENT_PROVIDER=sonicpesa`, `SONICPESA_API_KEY`, and `SONICPESA_API_SECRET` as server-side environment variables. The API origin is fixed to `https://api.sonicpesa.com/api/v1`. Never expose either credential in browser code. Initiation calls `/payment/create_order`; payment callbacks are HMAC-SHA256 verified using `X-SonicPesa-Signature`, then checked against the authenticated `/payment/order_status` response before settling the matching local payment. Configure the SonicPesa dashboard webhook to `https://YOUR_DOMAIN/api/webhooks/payments`.
+
+The selected plans are TSh 500 for one month, TSh 1,000 for two months, TSh 1,500 for three months, TSh 3,000 for six months, and TSh 6,000 for twelve months. The database checks the exact amount/term pair and adds the chosen number of calendar months after successful verification.
 
 - Payment contract: `src/services/payments/types.ts`.
 - SMS contract: `src/services/sms/types.ts`.

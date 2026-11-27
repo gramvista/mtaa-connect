@@ -1,5 +1,5 @@
-export type PaymentRequest={id:string;residentId:string;phone:string;amount:3000;currency:'TZS';idempotencyKey:string};
-export type VerifiedPayment={eventId:string;paymentId:string;providerReference:string;amount:3000;currency:'TZS'};
+export type PaymentRequest={id:string;residentId:string;name?:string;phone:string;amount:number;currency:'TZS';idempotencyKey:string};
+export type VerifiedPayment={eventId:string;paymentId:string;providerReference:string;amount:number;currency:'TZS'};
 export type PaymentReconciliation=
  | {status:'pending'}
  | {status:'failed';reason:'insufficient_funds'|'rejected'}

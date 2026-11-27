@@ -9,12 +9,14 @@ import { phoneSchema } from '@/features/residents/schema';
 import { clearRegistrationToken,consumeLimit,hash,registrationReceipt,registrationToken,replaceRegistrationToken } from './session';
 import { registrationText as t } from '@/i18n/registration';
 import type { ActionState } from '@/types/domain';
+import { planForMonths } from '@/services/payments/plans';
 
 export async function registerResident(input:unknown):Promise<ActionState>{
  const parsed=registrationSchema.safeParse(input);
  if(!parsed.success)return {error:t.invalid};
  try {
   const r=parsed.data;
+  const plan=planForMonths(r.months);if(!plan)return {error:t.invalid};
   // Shared database limits work across serverless instances and fail closed.
   if(!await consumeLimit('registration:global',300,3600)||
      !await consumeLimit('registration:phone:'+hash(r.phone_number),5,3600))return {error:t.limited};
@@ -25,7 +27,7 @@ export async function registerResident(input:unknown):Promise<ActionState>{
   const save=(sessionToken:string)=>createAdminClient().rpc('register_public_resident',{
    p_token:sessionToken,p_request:request,p_mtaa:r.mtaa_id,p_balozi:r.balozi_area_id||null,p_name:r.full_name,
    p_phone:r.phone_number,p_categories:r.category_ids,p_consent:r.consent,p_provider:provider.name,p_groups:r.group_values,
-   p_occupations:r.occupation_codes,p_occupation_other:r.occupation_other||null,
+   p_occupations:r.occupation_codes,p_occupation_other:r.occupation_other||null,p_months:r.months,
   });
   let {error}=await save(token);
   // A browser may register another resident. Preserve idempotency for an
@@ -65,7 +67,7 @@ export async function startPublicPayment(_:ActionState,_form:FormData):Promise<A
   const {error:phoneError}=await createAdminClient().from('payments').update({payer_phone:paymentPhone.data})
    .eq('id',receipt.payment_id).eq('status','pending');
   if(phoneError)throw new Error('Unable to save payer phone');
-  const result=await provider.initiate({id:receipt.payment_id,residentId:receipt.resident_id,phone:paymentPhone.data,amount:3000,currency:'TZS',idempotencyKey:receipt.idempotency_key});
+  const result=await provider.initiate({id:receipt.payment_id,residentId:receipt.resident_id,phone:paymentPhone.data,amount:receipt.amount,currency:'TZS',idempotencyKey:receipt.idempotency_key});
   // Initiation never activates a subscription: only the verified webhook may.
   if(result.checkoutUrl){
    const url=new URL(result.checkoutUrl);

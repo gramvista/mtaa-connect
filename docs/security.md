@@ -48,7 +48,7 @@ Functions used by RLS live in the non-exposed `private` schema and have an empty
 
 Payment activation is service-only and only reached from a verified adapter callback. A callback locks the payment; a separate per-resident lock serializes renewals. Provider references and event IDs are unique. Replay returns the existing subscription. Invalid amount/currency or conflicting references are rejected. Six-month expiration uses calendar arithmetic in Africa/Dar_es_Salaam.
 
-Agent commission is derived inside the same verified-payment transaction. An agent-originated TSh 3,000 payment inserts one TSh 300 ledger row, uniquely constrained by payment ID. Pending/failed payments create no commission and callback replay cannot duplicate it. The browser cannot mark commission paid. A future payout adapter must verify the external payout before changing ledger status.
+Agent commission is derived inside the same verified-payment transaction at 10% of the selected plan amount. The ledger row is uniquely constrained by payment ID. Pending/failed payments create no commission and callback replay cannot duplicate it. The browser cannot mark commission paid. A future payout adapter must verify the external payout before changing ledger status.
 
 Campaign previews use only approved, active residents with a currently active paid subscription, in an active Mtaa/Balozi. Target IDs are scope-checked. Preview alone never queues a campaign. Confirmation is single-use; queue claiming rechecks eligibility. Recipient phone snapshots preserve history.
 
